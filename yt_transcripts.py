@@ -64,9 +64,9 @@ def main():
             t = tl.find_transcript([a.lang])
             snippets = t.fetch().snippets
             with open(plain, 'w') as f:
-                f.write(' '.join(s.text for s in snippets))
+                f.write(' '.join(s.text.replace(chr(10), ' ') for s in snippets))
             with open(os.path.join(a.out, f'{vid}-transcript-timestamped.txt'), 'w') as f:
-                f.write('\n'.join(f'[{ts(s.start)}] {s.text}' for s in snippets) + '\n')
+                f.write('\n'.join(f'[{ts(s.start)}] {s.text.replace(chr(10), " ")}' for s in snippets) + '\n')
             kind = 'auto-generated' if t.is_generated else 'manual'
             print(f'[{n}/{len(ids)}] {vid}: OK, {len(snippets)} lines, {t.language_code} {kind}')
             ok.append(vid)
