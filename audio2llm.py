@@ -167,6 +167,8 @@ def transcribe(audio, model_type='base', output_dir='output', language='en'):
     # transcript_writer(result, audio, word_options)
     transcript_writer = get_writer(output_format='txt', output_dir=output_dir)
     transcript_writer(result, audio, word_options)
+    tsv_writer = get_writer(output_format='tsv', output_dir=output_dir) # also keep segment timings (start/end in ms, text), for timestamped transcripts
+    tsv_writer(result, audio)
     return transcribed
 
 def get_transcript(transcript_file, convert_md=False, ignore_links=True):
