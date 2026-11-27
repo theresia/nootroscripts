@@ -59,4 +59,5 @@ Output format:
     'distinctions': "give me a list of distinctions made where different nuanced term for a similar idea are contrasted",
     'misconceptions': "a list of misconceptions argued against by the speakers",
     'ada': "list of assertions, distinctions, and arguments made",
+    'add': "list of arguments, definitions, and distinctions made",
 }
