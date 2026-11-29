@@ -628,7 +628,7 @@ if __name__ == '__main__':
         # output_filename = Path(output_filename_path).name
         output_filepath = Path(output_filename_path).parent
         text = transcribe(audio_file, model_type=args.tmodel, output_dir=output_filepath, language=args.lang)
-    else:
+    elif(args.af): # only complain when an audio file was asked for (with --tf there's nothing to transcribe)
         print(f"cannot process af {args.af}")
     
     if(args.mode != 'transcription' and text and output_filename_path): # if not transcription, then pass this to GPT
