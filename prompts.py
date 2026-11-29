@@ -61,3 +61,22 @@ Output format:
     'ada': "list of assertions, distinctions, and arguments made",
     'add': "list of arguments, definitions, and distinctions made",
 }
+
+
+# --- used by installm's vision-image.py / vision-video.py ---
+# Visual analysis (images, video screencaps) reuses user_prompts, so every mode works there too.
+# These replace the prompts whose wording assumes a transcript or an article.
+vision_overrides = {
+    'kp': "Summarise the key points, arguments, and actionable takeaways from the post.",
+    'summary': "Summarise the key points, arguments, and actionable takeaways from the post.",
+    'note': "Make factual, succinct, and detailed notes of everything shown and said in the post. "
+            "Do not summarise and keep every piece of information.",
+}
+
+VISION_MODES = sorted(set(user_prompts) | set(vision_overrides))
+
+def vision_instruction(mode):
+    """The mode's instruction for images / video frames: the vision override if there is one, else the shared prompt."""
+    if mode not in VISION_MODES:
+        raise KeyError(f"unknown mode '{mode}'. available: {', '.join(VISION_MODES)}")
+    return vision_overrides.get(mode) or user_prompts[mode]
