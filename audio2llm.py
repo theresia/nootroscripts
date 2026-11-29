@@ -271,6 +271,8 @@ def chunk_text(transcript, model_name, chunking_method='word', n_div=1):
             n = 10000
         elif (model_name == 'gpt-5.4'): # 1.050.000 context window https://developers.openai.com/api/docs/models/gpt-5.2
             n = 20000
+        elif model_name.startswith(('gpt-6', 'gpt-5.6')): # 1.050.000 context window, e.g. gpt-6-luna https://developers.openai.com/api/docs/models/gpt-6-luna
+            n = 20000
         elif (model_name == 'qwen2'):
             n = 2000 # idk, perhaps this size is fine? compared to 4k for gpt-4o
         elif(model_name == 'gpt-4'): # 8192
@@ -307,7 +309,8 @@ def llm_process(transcript, transcript_file, mode='QnAs', model='gpt-4o', contex
     system_content = user_prompts[mode]
     
     if(mode == 'tag'):
-        model = 'gpt-3.5-turbo-16k' # zoom out, go high-level, as less chunking as possible # but this doesn't perform as well as vanilla turbo??
+        pass
+        # model = 'gpt-3.5-turbo-16k' # 2026-11: retired by OpenAI, so tag mode now uses --lmodel like the other modes. zoom out, go high-level, as less chunking as possible # but this doesn't perform as well as vanilla turbo??
     
     # if producing a note for markdown, fine tune the prompt
     if(mode == 'note'):
@@ -426,7 +429,7 @@ def llm_process(transcript, transcript_file, mode='QnAs', model='gpt-4o', contex
     # I don't merge with the branching below (to use OpenAI or local ollama (API/library)) because the logic became
     #   a bit complicated. and I'm just benchmarking the difference between the two methods for ollama anyway
     if('gpt' in model):
-        openai.api_key = os.getenv("OPENAI_KEY")
+        openai.api_key = os.getenv("OPENAI_API_KEY") or os.getenv("OPENAI_KEY") # OPENAI_KEY kept as a fallback for older setups
         client = openai.OpenAI(api_key=openai.api_key)
     else:
         # use ollama. perhaps add support for (simonw's) llm some time. or huggingface's (via sentence_transformer?)
@@ -438,6 +441,7 @@ def llm_process(transcript, transcript_file, mode='QnAs', model='gpt-4o', contex
 
     ## start sending the values to the LLM
     
+    failed_snippets = 0
     for i in range(0, len(snippet), 1):
         print("Processing transcribed snippet {} of {} with model {}".format(i+1,len(snippet), model))
         if('gpt' not in model and use_api is False):
@@ -460,6 +464,7 @@ def llm_process(transcript, transcript_file, mode='QnAs', model='gpt-4o', contex
                 # result += gpt_response.choices[0].message.content + "\n\n-------\n\n(based on the snippet: "+ snippet[i]+")\n\n-------\n\n"
                 result += gpt_response['message']['content'] + "\n\n-------\n\n"
             except Exception as e:
+                failed_snippets += 1
                 print("An unexpected error occurred:", e)
                 print(result)
         else:
@@ -473,12 +478,14 @@ def llm_process(transcript, transcript_file, mode='QnAs', model='gpt-4o', contex
                         # {"content": "\"" + snippet[i] + "\"\n Do not include anything that is not in the text. For additional context here is the previous written message: \n " + previous}
                         {"role": "user", "content": "\"" + snippet[i] + "\"\n Do not include anything that is not in the text."},
                     ],
-                    temperature = 0.2,
+                    # reasoning models (gpt-5.x/6.x) may reject temperature: turn thinking off instead. older models / ollama API: temperature as before
+                    **({'extra_body': {'reasoning_effort': 'none'}} if model.startswith(('gpt-5', 'gpt-6')) else {'temperature': 0.2}),
                 )
                 # previous = gpt_response.choices[0].message.content
                 # result += gpt_response.choices[0].message.content + "\n\n-------\n\n(based on the snippet: "+ snippet[i]+")\n\n-------\n\n"
                 result += gpt_response.choices[0].message.content + "\n\n-------\n\n"
             except Exception as e:
+                failed_snippets += 1
                 print("An unexpected error occurred:", e)
                 print(result)
 
@@ -487,6 +494,10 @@ def llm_process(transcript, transcript_file, mode='QnAs', model='gpt-4o', contex
     print(f"time taken: {str(time_end - time_begin)}")
     result += f"\n\n-----\n\ntime taken: {str(time_end - time_begin)}"
     
+    if(failed_snippets == len(snippet)):
+        print(f"all {failed_snippets} LLM calls failed, NOT saving {output_filename} (so a re-run will try again)")
+        return
+
     ## save the result
     with open(output_filepath+'/'+output_filename, "w",encoding='utf-8') as text_file:
         text_file.write(result)
@@ -528,7 +539,7 @@ if __name__ == '__main__':
     parser.add_argument('--af', type=str, help='the audio file to summarize')
     parser.add_argument('--prompt', type=str, help='the prompt to use in lieu of the default ones')
     parser.add_argument('--be_thorough', action='store_true', help='(currently only) for topix mode, longer prompt, more elaborate analysis')
-    parser.add_argument('--lmodel', type=str, default='gpt-4.1', help='the GPT model to use for summarization (default: gpt-4.1)')
+    parser.add_argument('--lmodel', type=str, default='gpt-6-luna', help='the GPT model to use for summarization (default: gpt-6-luna)')
     parser.add_argument('--tmodel', type=str, default='base', help='the Whisper model to use for transcription (default: base)')
     parser.add_argument('--cf', type=str, help='the additional context file to use (JSON)')
     parser.add_argument('--save', action='store_true', help='if working with multiple files, should it save the concatenated text?')
