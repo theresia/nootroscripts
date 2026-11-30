@@ -194,8 +194,10 @@ def get_captions(video_id, language="en"):
     
     # method #4: https://pypi.org/project/youtube-transcript-api/
     # YouTubeTranscriptApi.get_transcript('uA5GV-XmwtM')
+    transcripts = []
     try:
-        transcripts = YouTubeTranscriptApi.list_transcripts(video_id)
+        # 1.x API (same as yt_transcripts.py): the old YouTubeTranscriptApi.list_transcripts() is gone in 1.2
+        transcripts = YouTubeTranscriptApi().list(video_id)
     except Exception as e:
         print("An unexpected error occurred:", e)
 
