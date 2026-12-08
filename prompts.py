@@ -60,6 +60,17 @@ Output format:
     'misconceptions': "a list of misconceptions argued against by the speakers",
     'ada': "list of assertions, distinctions, and arguments made",
     'add': "list of arguments, definitions, and distinctions made",
+    # for installm/collect-single.py's combined input ({sc}-all.txt): transcript + visual description + comments + details
+    'post': """
+This is an Instagram post, given as text in sections: what is said (transcript, for videos), what is shown (on-screen text and a description of the visuals), the comments (each with its like count), and the post's details (caption, tags, location, music).
+
+1. Summary: what the post is about and its main message, in 2-3 sentences.
+2. Key points: the arguments, claims, examples and takeaways, as bullets. Note where the caption or visuals add something the speech doesn't.
+3. Comments: the main reactions and themes, any disagreement or pushback, and questions people ask. Use the like counts to judge which views resonate most, and quote 2-3 representative comments. Say whether the comments add insight the post itself doesn't have.
+4. Open questions: anything unclear, contested or possibly misleading.
+
+Keep each section concise. If a section has nothing to work with (e.g. no comments), say so in one line.
+    """,
 }
 
 
@@ -80,3 +91,10 @@ def vision_instruction(mode):
     if mode not in VISION_MODES:
         raise KeyError(f"unknown mode '{mode}'. available: {', '.join(VISION_MODES)}")
     return vision_overrides.get(mode) or user_prompts[mode]
+
+
+# used by installm/collect-single.py: the vision step only looks and reads; the --mode / --prompt analysis
+# then runs on the text (transcript + this description + comments) through audio2llm.py
+vision_describe = ("Transcribe all the text that appears in these images, in order (slide by slide, or as it appears on screen). "
+                   "Then describe what is shown: people, setting, actions, objects and visual style. "
+                   "Finally, interpret what the visuals convey and how they relate to the text in them.")
